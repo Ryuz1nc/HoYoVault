@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HoYoVault",
+  "version": "2.1.0",
+  "identifier": "com.hoyo.vault",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "星枢仓 · HoYoVault — 米哈游本地资源管理器",
+        "width": 1320,
+        "height": 840,
+        "minWidth": 1060,
+        "minHeight": 680,
+        "center": true,
+        "decorations": true,
+        "backgroundColor": "#0B0E17"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "targets": "all",
+    "icon": [
+      "icons/icon.ico",
+      "icons/32x32.png",
+      "icons/128x128.png"
+    ]
+  }
+}

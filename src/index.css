@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans", "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background-color: #141519;
+    color: #f4f5f7;
+    overflow: hidden;
+    user-select: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* HoYoPlay frosted dark charcoal surfaces */
+.glass-panel {
+  background: rgba(24, 25, 31, 0.78);
+  backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+}
+
+.glass-card {
+  background: rgba(28, 30, 36, 0.74);
+  backdrop-filter: blur(18px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
+.hoyo-modal {
+  background: #1e1f23;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+.hoyo-setting-card {
+  background: #27292e;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #fff3b0 0%, #ffd43b 55%, #f5b922 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Iconic HoYoPlay Bright Yellow Pill CTA Button */
+.gold-btn {
+  background: #ffd43b;
+  color: #18191d;
+  border-radius: 9999px;
+  box-shadow: 0 6px 22px rgba(255, 212, 59, 0.28);
+}
+
+.gold-btn:hover:not(:disabled) {
+  background: #ffe066;
+  box-shadow: 0 8px 28px rgba(255, 212, 59, 0.42);
+  transform: translateY(-0.5px);
+}
+
+.gold-btn:active:not(:disabled) {
+  transform: translateY(0px);
+}
+
+.gold-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Sleek HoYoPlay scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 212, 59, 0.55);
+}

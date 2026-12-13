@@ -2,7 +2,9 @@
 name = "hoyo-vault"
 version = "1.1.1"
 description = "High-performance HoYoverse local resource manager for Genshin Impact, Honkai: Star Rail, and Zenless Zone Zero"
-authors = ["HoYoVault"]
+authors = ["Ryuz1nc"]
+license = "MIT"
+repository = "https://github.com/Ryuz1nc/HoYoVault"
 edition = "2021"
 
 [lib]

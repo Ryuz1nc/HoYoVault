@@ -245,6 +245,22 @@ mod tests {
     }
 
     #[test]
+    fn test_updater_fallback_when_api_rate_limited() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let res = rt
+            .block_on(updater::check_github_update(None))
+            .expect("check_github_update should succeed even if api.github.com is 403");
+        println!(
+            "Updater result: current={} latest={} has_update={} asset={:?} size={}",
+            res.current_version, res.latest_version, res.has_update, res.asset_name, res.asset_size
+        );
+        assert_eq!(res.current_version, "1.1.0");
+        assert!(!res.latest_version.is_empty());
+        assert!(res.download_url.is_some());
+        assert!(res.asset_size > 1_000_000);
+    }
+
+    #[test]
     fn test_sophon_online_manifest_verify_readonly() {
         let rt = tokio::runtime::Runtime::new().unwrap();
         let gi = r"E:\miHoYo\GICN\Genshin Impact Game";

@@ -64,6 +64,87 @@ pub fn is_newer_version(current: &str, latest: &str) -> bool {
     l > c
 }
 
+#[derive(Deserialize)]
+struct GhWebLatest {
+    tag_name: String,
+}
+
+async fn check_github_web_fallback(
+    client: &Client,
+    repo: &str,
+    current_version: &str,
+) -> Result<UpdateCheckResult, String> {
+    let web_url = format!("https://github.com/{}/releases/latest", repo);
+    let resp = client
+        .get(&web_url)
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|e| format!("Failed to reach GitHub: {}", e))?;
+
+    if resp.status().as_u16() == 404 {
+        return Ok(UpdateCheckResult {
+            current_version: current_version.to_string(),
+            latest_version: current_version.to_string(),
+            has_update: false,
+            release_name: "No published release yet".to_string(),
+            release_notes: String::new(),
+            published_at: String::new(),
+            html_url: format!("https://github.com/{}/releases", repo),
+            download_url: None,
+            asset_name: None,
+            asset_size: 0,
+            repo: repo.to_string(),
+        });
+    }
+
+    if !resp.status().is_success() {
+        return Err(format!("GitHub returned HTTP {}", resp.status()));
+    }
+
+    let web_rel: GhWebLatest = resp
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse GitHub release metadata: {}", e))?;
+
+    let tag = web_rel.tag_name.trim().to_string();
+    let latest_clean = tag.trim_start_matches(['v', 'V']).to_string();
+    let has_update = is_newer_version(current_version, &latest_clean);
+    let html_url = format!("https://github.com/{}/releases/tag/{}", repo, tag);
+
+    // Probe direct EXE download URL without consuming GitHub REST API quota
+    let candidate_dl = format!(
+        "https://github.com/{}/releases/download/{}/HoYoVault.exe",
+        repo, tag
+    );
+    let (download_url, asset_name, asset_size) = match client.head(&candidate_dl).send().await {
+        Ok(head_resp) if head_resp.status().is_success() => {
+            let size = head_resp
+                .headers()
+                .get(reqwest::header::CONTENT_LENGTH)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.parse::<u64>().ok())
+                .unwrap_or(0);
+            (Some(candidate_dl), Some("HoYoVault.exe".to_string()), size)
+        }
+        _ => (None, None, 0),
+    };
+
+    Ok(UpdateCheckResult {
+        current_version: current_version.to_string(),
+        latest_version: latest_clean,
+        has_update,
+        release_name: format!("HoYoVault {}", tag),
+        release_notes: String::new(),
+        published_at: String::new(),
+        html_url,
+        download_url,
+        asset_name,
+        asset_size,
+        repo: repo.to_string(),
+    })
+}
+
 pub async fn check_github_update(repo_override: Option<String>) -> Result<UpdateCheckResult, String> {
     let repo = repo_override
         .filter(|s| !s.trim().is_empty())
@@ -78,64 +159,63 @@ pub async fn check_github_update(repo_override: Option<String>) -> Result<Update
         .map_err(|e| format!("HTTP client error: {}", e))?;
 
     let url = format!("https://api.github.com/repos/{}/releases/latest", repo);
-    let resp = client
+    match client
         .get(&url)
         .header("Accept", "application/vnd.github+json")
         .send()
         .await
-        .map_err(|e| format!("Failed to reach GitHub API: {}", e))?;
+    {
+        Ok(resp) if resp.status().is_success() => {
+            if let Ok(rel) = resp.json::<GhRelease>().await {
+                let latest_clean = rel
+                    .tag_name
+                    .trim()
+                    .trim_start_matches(['v', 'V'])
+                    .to_string();
+                let has_update = is_newer_version(&current_version, &latest_clean);
 
-    if resp.status().as_u16() == 404 {
-        return Ok(UpdateCheckResult {
-            current_version: current_version.clone(),
-            latest_version: current_version,
-            has_update: false,
-            release_name: "No published release yet".to_string(),
-            release_notes: String::new(),
-            published_at: String::new(),
-            html_url: format!("https://github.com/{}/releases", repo),
-            download_url: None,
-            asset_name: None,
-            asset_size: 0,
-            repo,
-        });
+                let exe_asset = rel
+                    .assets
+                    .iter()
+                    .find(|a| a.name.to_lowercase().ends_with(".exe"))
+                    .or_else(|| rel.assets.first());
+
+                return Ok(UpdateCheckResult {
+                    current_version,
+                    latest_version: latest_clean,
+                    has_update,
+                    release_name: rel.name.unwrap_or_else(|| rel.tag_name.clone()),
+                    release_notes: rel.body.unwrap_or_default(),
+                    published_at: rel.published_at.unwrap_or_default(),
+                    html_url: rel.html_url,
+                    download_url: exe_asset.map(|a| a.browser_download_url.clone()),
+                    asset_name: exe_asset.map(|a| a.name.clone()),
+                    asset_size: exe_asset.map(|a| a.size).unwrap_or(0),
+                    repo,
+                });
+            }
+        }
+        Ok(resp) if resp.status().as_u16() == 404 => {
+            return Ok(UpdateCheckResult {
+                current_version: current_version.clone(),
+                latest_version: current_version,
+                has_update: false,
+                release_name: "No published release yet".to_string(),
+                release_notes: String::new(),
+                published_at: String::new(),
+                html_url: format!("https://github.com/{}/releases", repo),
+                download_url: None,
+                asset_name: None,
+                asset_size: 0,
+                repo,
+            });
+        }
+        _ => {
+            // Fall through to rate-limit-free GitHub web fallback (handles 403/429 rate limit)
+        }
     }
 
-    if !resp.status().is_success() {
-        return Err(format!("GitHub API returned HTTP {}", resp.status()));
-    }
-
-    let rel: GhRelease = resp
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse GitHub release JSON: {}", e))?;
-
-    let latest_clean = rel
-        .tag_name
-        .trim()
-        .trim_start_matches(['v', 'V'])
-        .to_string();
-    let has_update = is_newer_version(&current_version, &latest_clean);
-
-    let exe_asset = rel
-        .assets
-        .iter()
-        .find(|a| a.name.to_lowercase().ends_with(".exe"))
-        .or_else(|| rel.assets.first());
-
-    Ok(UpdateCheckResult {
-        current_version,
-        latest_version: latest_clean,
-        has_update,
-        release_name: rel.name.unwrap_or_else(|| rel.tag_name.clone()),
-        release_notes: rel.body.unwrap_or_default(),
-        published_at: rel.published_at.unwrap_or_default(),
-        html_url: rel.html_url,
-        download_url: exe_asset.map(|a| a.browser_download_url.clone()),
-        asset_name: exe_asset.map(|a| a.name.clone()),
-        asset_size: exe_asset.map(|a| a.size).unwrap_or(0),
-        repo,
-    })
+    check_github_web_fallback(&client, &repo, &current_version).await
 }
 
 pub async fn download_update_asset(

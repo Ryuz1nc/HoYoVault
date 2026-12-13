@@ -33,13 +33,17 @@ export function Sidebar({
   const { m } = useI18n();
 
   return (
-    <aside className="w-[72px] shrink-0 h-screen flex flex-col items-center justify-between py-4 bg-[#14151A]/88 backdrop-blur-2xl border-r border-white/[0.08] z-20">
-      {/* Top Brand Emblem (HoYoPlay style top-left emblem) */}
+    <aside
+      data-tauri-drag-region
+      className="w-[72px] shrink-0 h-full flex flex-col items-center justify-between pt-2 pb-3.5 bg-[#14151A]/82 backdrop-blur-2xl border-r border-white/[0.07] z-20"
+    >
+      {/* Top Brand Emblem (HoYoPlay style top-left emblem, draggable) */}
       <div
-        className="w-11 h-11 rounded-2xl bg-[#22242B] border border-white/[0.12] flex items-center justify-center shadow-lg"
+        data-tauri-drag-region
+        className="w-10 h-10 rounded-xl bg-[#22242B]/90 border border-white/[0.12] flex items-center justify-center shadow-lg cursor-default"
         title={`${m.brandName} · ${m.brandSub}`}
       >
-        <svg viewBox="0 0 36 36" className="w-7 h-7">
+        <svg viewBox="0 0 36 36" className="w-6.5 h-6.5 pointer-events-none">
           <defs>
             <linearGradient id="nexusStarRail" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#FFF7CC" />
@@ -85,6 +89,9 @@ export function Sidebar({
           />
         </svg>
       </div>
+
+      {/* Flexible draggable spacer matching HoYoPlay's clean left rail */}
+      <div data-tauri-drag-region className="flex-1 w-full" />
 
       {/* Bottom-aligned HoYoPlay Game Avatar Rail + Add Button */}
       <div className="flex flex-col items-center gap-3 w-full px-2">

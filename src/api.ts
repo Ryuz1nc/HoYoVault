@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
-import { openPath, openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import type {
   AnalysisReport,
   CleanupHistoryEntry,
@@ -102,9 +102,12 @@ export async function pickGameDirectory(): Promise<string | null> {
 }
 
 export async function openInExplorer(path: string, isDir = true): Promise<void> {
-  if (isDir) {
-    await openPath(path);
-  } else {
-    await revealItemInDir(path);
-  }
+  return invoke<void>("open_in_explorer", { path, isDir });
+}
+
+export async function setActiveVoiceLang(
+  gamePath: string,
+  langCode: string
+): Promise<string> {
+  return invoke<string>("set_active_voice_lang_cmd", { gamePath, langCode });
 }

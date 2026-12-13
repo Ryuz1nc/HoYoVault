@@ -1,19 +1,51 @@
-import { Volume2, ShieldCheck, Trash2, ExternalLink, FileCode2 } from "lucide-react";
+import { useState } from "react";
+import {
+  Volume2,
+  ShieldCheck,
+  Trash2,
+  ExternalLink,
+  FileCode2,
+  CheckCircle2,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
 import type { AnalysisReport, CleanupTarget } from "../types";
 import { formatBytes, formatNumber } from "../utils/format";
-import { openInExplorer } from "../api";
+import { openInExplorer, setActiveVoiceLang } from "../api";
 import { useI18n } from "../i18n";
 
 interface VoicesViewProps {
   report: AnalysisReport;
   onQuickCleanTargets: (targets: CleanupTarget[]) => void;
+  onAfterVoiceSwitch: () => Promise<void> | void;
 }
 
-export function VoicesView({ report, onQuickCleanTargets }: VoicesViewProps) {
+export function VoicesView({
+  report,
+  onQuickCleanTargets,
+  onAfterVoiceSwitch,
+}: VoicesViewProps) {
   const { m } = useI18n();
   const gInfo = m.games[report.installation.gameKind];
   const totalVoiceBytes = report.voicePacks.reduce((s, v) => s + v.sizeBytes, 0);
   const canDeleteAny = report.voicePacks.length > 1;
+
+  const [switchingLang, setSwitchingLang] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  const handleSwitchDefault = async (langCode: string, displayName: string) => {
+    setSwitchingLang(langCode);
+    setNotice(null);
+    try {
+      await setActiveVoiceLang(report.installation.path, langCode);
+      await onAfterVoiceSwitch();
+      setNotice({ kind: "ok", text: m.voiceSwitchSuccess(displayName) });
+    } catch (err) {
+      setNotice({ kind: "err", text: String(err) });
+    } finally {
+      setSwitchingLang(null);
+    }
+  };
 
   return (
     <div className="space-y-5 pb-8">
@@ -23,14 +55,32 @@ export function VoicesView({ report, onQuickCleanTargets }: VoicesViewProps) {
             {m.voicesTitle(gInfo.name)}
           </h2>
           <p className="text-[12.5px] text-[#A7ADB9] mt-0.5">{m.voicesSub}</p>
+          <p className="text-[11.5px] text-[#8E95A5] mt-1">{m.voiceSwitchHint}</p>
         </div>
-        <div className="text-right">
+        <div className="text-right shrink-0">
           <div className="text-[11.5px] text-[#9EA4B3]">{m.voicesTotal}</div>
           <div className="text-[20px] font-bold tabular-nums text-[#FFE899]">
             {formatBytes(totalVoiceBytes)}
           </div>
         </div>
       </div>
+
+      {notice && (
+        <div
+          className={`rounded-2xl px-4 py-3 text-[12.5px] flex items-center gap-2.5 border ${
+            notice.kind === "ok"
+              ? "bg-[#38C9A4]/12 border-[#38C9A4]/35 text-[#7AEFD0]"
+              : "bg-[#F26D7D]/14 border-[#F26D7D]/35 text-[#FDA4AF]"
+          }`}
+        >
+          {notice.kind === "ok" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          )}
+          <span>{notice.text}</span>
+        </div>
+      )}
 
       {report.voicePacks.length === 0 ? (
         <div className="glass-card rounded-2xl p-12 text-center text-[#9EA4B3]">
@@ -44,6 +94,8 @@ export function VoicesView({ report, onQuickCleanTargets }: VoicesViewProps) {
               ...(vp.manifestPath ? [vp.manifestPath] : []),
             ];
             const deletable = !vp.isActive && canDeleteAny;
+            const isSwitchingThis = switchingLang === vp.langCode;
+
             return (
               <div
                 key={vp.langCode}
@@ -103,20 +155,45 @@ export function VoicesView({ report, onQuickCleanTargets }: VoicesViewProps) {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <button
-                    onClick={() =>
-                      vp.dirPaths[0] && openInExplorer(vp.dirPaths[0], true)
-                    }
-                    className="px-3.5 py-2 rounded-full text-[12px] font-medium bg-white/[0.07] hover:bg-white/[0.13] text-white/90 flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    {m.openFolder}
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() =>
+                        vp.dirPaths[0] && openInExplorer(vp.dirPaths[0], true)
+                      }
+                      className="px-3.5 py-2 rounded-full text-[12px] font-medium bg-white/[0.07] hover:bg-white/[0.13] text-white/90 flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      {m.openFolder}
+                    </button>
+
+                    {!vp.isActive && (
+                      <button
+                        disabled={
+                          report.installation.isGameRunning ||
+                          switchingLang !== null
+                        }
+                        onClick={() =>
+                          handleSwitchDefault(vp.langCode, vp.displayName)
+                        }
+                        className="px-3.5 py-2 rounded-full text-[12px] font-semibold bg-[#38C9A4]/14 hover:bg-[#38C9A4]/24 border border-[#38C9A4]/35 text-[#68ECC9] flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {isSwitchingThis ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        )}
+                        {isSwitchingThis ? m.voiceSwitching : m.voiceSetDefault}
+                      </button>
+                    )}
+                  </div>
 
                   {deletable ? (
                     <button
-                      disabled={report.installation.isGameRunning}
+                      disabled={
+                        report.installation.isGameRunning ||
+                        switchingLang !== null
+                      }
                       onClick={() =>
                         onQuickCleanTargets([
                           {

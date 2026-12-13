@@ -44,6 +44,10 @@ export interface Messages {
   addFolder: string;
   checkUpdate: string;
   updateAvailableShort: string;
+  winMinimize: string;
+  winMaximize: string;
+  winRestore: string;
+  winClose: string;
   scanningTitle: string;
   scanningSub: string;
   locateGameTitle: string;
@@ -123,6 +127,10 @@ export interface Messages {
   voiceSafeRemove: (size: string) => string;
   voiceActiveProtected: string;
   voiceOnlyOneProtected: string;
+  voiceSetDefault: string;
+  voiceSwitching: string;
+  voiceSwitchSuccess: (lang: string) => string;
+  voiceSwitchHint: string;
 
   // Videos
   videosTitle: (game: string) => string;
@@ -258,6 +266,10 @@ const ZH: Messages = {
   addFolder: "添加目录",
   checkUpdate: "检查更新",
   updateAvailableShort: "有新版",
+  winMinimize: "最小化",
+  winMaximize: "最大化",
+  winRestore: "向下还原",
+  winClose: "关闭",
   scanningTitle: "正在高速扫描本地米哈游资源结构…",
   scanningSub: "Rust 多线程引擎正在解析原神 / 崩坏：星穹铁道 / 绝区零资源清单与缓存",
   locateGameTitle: "定位游戏安装目录",
@@ -348,6 +360,10 @@ const ZH: Messages = {
   voiceSafeRemove: (s) => `安全移除（释放 ${s}）`,
   voiceActiveProtected: "正在使用 · 禁止删除",
   voiceOnlyOneProtected: "仅剩唯一语音包 · 受保护",
+  voiceSetDefault: "设为默认配音",
+  voiceSwitching: "切换中…",
+  voiceSwitchSuccess: (lang) => `已将默认配音切换为 ${lang}，下次启动游戏生效，原语音包现已解锁可清理。`,
+  voiceSwitchHint: "无需启动游戏即可切换默认配音；切换前请确保游戏已完全关闭。",
 
   videosTitle: (g) => `《${g}》过场剧情动画库 (.usm)`,
   videosSub: (c) => `共 ${c} 个过场与演出视频，总占用`,
@@ -477,6 +493,10 @@ const JA: Messages = {
   addFolder: "フォルダ追加",
   checkUpdate: "更新確認",
   updateAvailableShort: "更新あり",
+  winMinimize: "最小化",
+  winMaximize: "最大化",
+  winRestore: "元に戻す",
+  winClose: "閉じる",
   scanningTitle: "ローカルの HoYoverse リソースを高速解析中…",
   scanningSub: "Rust マルチスレッドエンジンで原神 / スターレイル / ゼンゼロを分析しています",
   locateGameTitle: "ゲームフォルダを選択",
@@ -567,6 +587,10 @@ const JA: Messages = {
   voiceSafeRemove: (s) => `安全に削除 (${s})`,
   voiceActiveProtected: "使用中 · 削除保護",
   voiceOnlyOneProtected: "唯一のボイス · 保護中",
+  voiceSetDefault: "デフォルトに設定",
+  voiceSwitching: "切替中…",
+  voiceSwitchSuccess: (lang) => `デフォルト音声を ${lang} に切り替えました。次回起動時に反映され、旧音声は削除可能になりました。`,
+  voiceSwitchHint: "ゲームを起動せずにデフォルト音声を切り替えられます（実行中は不可）。",
 
   videosTitle: (g) => `${g} ムービーライブラリ (.usm)`,
   videosSub: (c) => `全 ${c} 件のカットシーン・動画、合計`,
@@ -696,6 +720,10 @@ const KO: Messages = {
   addFolder: "폴더 추가",
   checkUpdate: "업데이트 확인",
   updateAvailableShort: "새 버전",
+  winMinimize: "최소화",
+  winMaximize: "최대화",
+  winRestore: "이전 크기로 복원",
+  winClose: "닫기",
   scanningTitle: "로컬 HoYoverse 리소스 고속 분석 중…",
   scanningSub: "Rust 멀티스레드 엔진으로 원신 / 스타레일 / 젠레스 존 제로를 분석합니다",
   locateGameTitle: "게임 설치 폴더 선택",
@@ -786,6 +814,10 @@ const KO: Messages = {
   voiceSafeRemove: (s) => `안전 제거 (${s} 확보)`,
   voiceActiveProtected: "사용 중 · 삭제 금지",
   voiceOnlyOneProtected: "유일한 음성 · 보호됨",
+  voiceSetDefault: "기본 음성으로 설정",
+  voiceSwitching: "변경 중…",
+  voiceSwitchSuccess: (lang) => `기본 음성을 ${lang}(으)로 변경했습니다. 다음 실행 시 적용되며 이전 음성 팩을 정리할 수 있습니다.`,
+  voiceSwitchHint: "게임을 실행하지 않고도 기본 음성을 변경할 수 있습니다(게임 종료 필요).",
 
   videosTitle: (g) => `${g} 컷신 영상 라이브러리 (.usm)`,
   videosSub: (c) => `총 ${c}개 영상, 합계`,
@@ -915,6 +947,10 @@ const EN: Messages = {
   addFolder: "Add Dir",
   checkUpdate: "Check Updates",
   updateAvailableShort: "New",
+  winMinimize: "Minimize",
+  winMaximize: "Maximize",
+  winRestore: "Restore",
+  winClose: "Close",
   scanningTitle: "Analyzing Local HoYoverse Resources…",
   scanningSub: "Rust parallel engine is indexing Genshin Impact, Honkai: Star Rail & Zenless Zone Zero",
   locateGameTitle: "Locate Game Directory",
@@ -1005,6 +1041,10 @@ const EN: Messages = {
   voiceSafeRemove: (s) => `Remove Safely (${s})`,
   voiceActiveProtected: "In Use · Protected",
   voiceOnlyOneProtected: "Last Voice · Protected",
+  voiceSetDefault: "Set as Default",
+  voiceSwitching: "Switching…",
+  voiceSwitchSuccess: (lang) => `Default voice switched to ${lang}. Takes effect on next launch; previous pack is now unlocked for cleanup.`,
+  voiceSwitchHint: "Switch the default in-game voice pack without launching the game (game must be closed).",
 
   videosTitle: (g) => `${g} Cutscene Library (.usm)`,
   videosSub: (c) => `${c} cutscene & video files totaling`,

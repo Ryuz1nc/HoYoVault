@@ -70,6 +70,10 @@ pub fn validate_target_path(
         r"\streamingassets\asb",
         r"\streamingassets\blocks",
         r"\persistent",
+        r"\persistent\audioassets",
+        r"\persistent\audio",
+        r"\persistent\videoassets",
+        r"\persistent\video",
     ];
     if norm_target == norm_game || blocked_suffixes.iter().any(|s| norm_target.ends_with(s)) {
         return Err("安全拦截：禁止删除核心根目录".to_string());

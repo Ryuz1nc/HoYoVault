@@ -293,7 +293,10 @@ pub fn analyze_installation(game_path_str: &str) -> Result<AnalysisReport, Strin
     let mut music_game_audio: Option<(PathBuf, u64, usize)> = None;
 
     let audio_roots: Vec<(PathBuf, bool)> = match kind {
-        GameKind::Genshin => vec![(streaming_dir.join("AudioAssets"), false)],
+        GameKind::Genshin => vec![
+            (streaming_dir.join("AudioAssets"), false),
+            (persistent_dir.join("AudioAssets"), true),
+        ],
         GameKind::StarRail => vec![
             (streaming_dir.join(r"Audio\AudioPackage\Windows"), false),
             (persistent_dir.join(r"Audio\AudioPackage\Windows"), true),
@@ -326,6 +329,9 @@ pub fn analyze_installation(game_path_str: &str) -> Result<AnalysisReport, Strin
             for (p, is_dir, bytes, count) in measured {
                 let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
                 if is_dir && is_voice_folder_name(&name) {
+                    if bytes == 0 && count == 0 {
+                        continue;
+                    }
                     let canonical = normalize_voice_code(&name);
                     let is_active = installation
                         .active_voice_lang
@@ -372,7 +378,10 @@ pub fn analyze_installation(game_path_str: &str) -> Result<AnalysisReport, Strin
 
     // --- 3. Analyze VideoAssets / Video (.usm) ---
     let video_roots: Vec<PathBuf> = match kind {
-        GameKind::Genshin => vec![streaming_dir.join(r"VideoAssets\StandaloneWindows64")],
+        GameKind::Genshin => vec![
+            streaming_dir.join(r"VideoAssets\StandaloneWindows64"),
+            persistent_dir.join(r"VideoAssets\StandaloneWindows64"),
+        ],
         GameKind::StarRail => vec![
             streaming_dir.join("Video"),
             persistent_dir.join("Video"),
@@ -548,12 +557,12 @@ pub fn analyze_installation(game_path_str: &str) -> Result<AnalysisReport, Strin
     // --- 4. Measure Persistent Hotfix (excluding audio/video already counted!) & Optional Modules ---
     let (persistent_raw_bytes, persistent_raw_files) = measure_path(&persistent_dir);
     let persist_audio_sub = match kind {
-        GameKind::Genshin => (0, 0),
+        GameKind::Genshin => measure_path(&persistent_dir.join("AudioAssets")),
         GameKind::StarRail => measure_path(&persistent_dir.join("Audio")),
         GameKind::Zzz => measure_path(&persistent_dir.join("Audio")),
     };
     let persist_video_sub = match kind {
-        GameKind::Genshin => (0, 0),
+        GameKind::Genshin => measure_path(&persistent_dir.join("VideoAssets")),
         GameKind::StarRail | GameKind::Zzz => measure_path(&persistent_dir.join("Video")),
     };
     let persistent_hotfix_bytes = persistent_raw_bytes

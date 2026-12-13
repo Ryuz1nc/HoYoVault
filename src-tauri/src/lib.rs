@@ -101,6 +101,62 @@ async fn fetch_game_visuals_cmd(
     sophon::fetch_hoyoplay_visuals().await
 }
 
+#[tauri::command]
+async fn set_active_voice_lang_cmd(
+    game_path: String,
+    lang_code: String,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        detector::set_active_voice_lang(&game_path, &lang_code)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn open_in_explorer(path: String, is_dir: bool) -> Result<(), String> {
+    use std::path::Path;
+    use std::process::Command;
+
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("路径为空".to_string());
+    }
+
+    let p = Path::new(trimmed);
+    let target = if p.exists() {
+        p.to_path_buf()
+    } else if let Some(parent) = p.parent().filter(|pp| pp.exists()) {
+        parent.to_path_buf()
+    } else {
+        return Err(format!("路径不存在：{}", trimmed));
+    };
+
+    let clean = std::fs::canonicalize(&target)
+        .unwrap_or(target)
+        .to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .replace('/', r"\");
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        if is_dir && Path::new(&clean).is_dir() {
+            Command::new("explorer.exe")
+                .arg(&clean)
+                .spawn()
+                .map_err(|e| format!("打开资源管理器失败：{}", e))?;
+        } else {
+            Command::new("explorer.exe")
+                .raw_arg(format!("/select,\"{}\"", clean))
+                .spawn()
+                .map_err(|e| format!("定位文件失败：{}", e))?;
+        }
+    }
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -118,7 +174,9 @@ pub fn run() {
             cancel_repair_download,
             check_app_update_cmd,
             download_app_update_cmd,
-            fetch_game_visuals_cmd
+            fetch_game_visuals_cmd,
+            open_in_explorer,
+            set_active_voice_lang_cmd
         ])
         .run(tauri::generate_context!())
         .expect("error while running HoYoVault application");
@@ -145,6 +203,44 @@ mod tests {
         if zzz.exists() {
             assert!(cleaner::validate_target_path(&zzz.join("ZenlessZoneZero.exe"), zzz, None, Some("Chinese")).is_err());
             assert!(cleaner::validate_target_path(&zzz.join(r"ZenlessZoneZero_Data\StreamingAssets\Blocks"), zzz, None, Some("Chinese")).is_err());
+        }
+    }
+
+    #[test]
+    fn test_genshin_persistent_voice_detection() {
+        let gi = Path::new(r"E:\miHoYo\GICN\Genshin Impact Game");
+        if gi.join(r"YuanShen_Data\Persistent\AudioAssets\Japanese").is_dir() {
+            let report = analyzer::analyze_installation(gi.to_str().unwrap())
+                .expect("analyze_installation should succeed");
+            let langs: Vec<&str> = report
+                .voice_packs
+                .iter()
+                .map(|v| v.lang_code.as_str())
+                .collect();
+            println!(
+                "Detected GI voices: {:?}, active={:?}",
+                langs, report.installation.active_voice_lang
+            );
+            assert!(
+                langs.contains(&"Japanese"),
+                "Expected Japanese voice pack in Persistent\\AudioAssets to be detected, got: {:?}",
+                langs
+            );
+            assert!(
+                langs.contains(&"Chinese"),
+                "Expected Chinese voice pack in StreamingAssets\\AudioAssets to be detected, got: {:?}",
+                langs
+            );
+            // Guardrail: never allow deleting Persistent\AudioAssets root itself
+            assert!(cleaner::validate_target_path(
+                &gi.join(r"YuanShen_Data\Persistent\AudioAssets"),
+                gi,
+                None,
+                report.installation.active_voice_lang.as_deref()
+            )
+            .is_err());
+            // Guardrail: never allow switching to an uninstalled voice pack
+            assert!(detector::set_active_voice_lang(gi.to_str().unwrap(), "Korean").is_err());
         }
     }
 

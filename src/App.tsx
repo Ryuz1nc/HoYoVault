@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { FolderOpen, Loader2, AlertCircle, Sparkles } from "lucide-react";
 import {
   analyzeGame,
@@ -88,6 +89,25 @@ export default function App() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const [isMaximized, setIsMaximized] = useState(false);
+
+  // Sync frameless window maximize state
+  useEffect(() => {
+    const win = getCurrentWindow();
+    let mounted = true;
+    win.isMaximized().then((v) => {
+      if (mounted) setIsMaximized(v);
+    }).catch(() => {});
+    const unlistenPromise = win.onResized(() => {
+      win.isMaximized().then((v) => {
+        if (mounted) setIsMaximized(v);
+      }).catch(() => {});
+    });
+    return () => {
+      mounted = false;
+      unlistenPromise.then((fn) => fn()).catch(() => {});
+    };
+  }, []);
 
   const report = activeGamePath ? reportsByPath[activeGamePath] ?? null : null;
   const activeVisual = report ? visuals[report.installation.gameKind] : undefined;
@@ -377,7 +397,11 @@ export default function App() {
   };
 
   return (
-    <div className="relative flex h-screen w-screen overflow-hidden text-[#F4F5F7] bg-[#141519]">
+    <div
+      className={`relative flex h-screen w-screen overflow-hidden text-[#F4F5F7] bg-[#141519] ${
+        isMaximized ? "" : "border border-white/[0.08]"
+      }`}
+    >
       {/* HoYoPlay Full-Bleed Live Official Game Artwork Backdrop */}
       {showWallpaper && activeVisual?.backgroundUrl && (
         <div
@@ -409,7 +433,7 @@ export default function App() {
       />
 
       {/* Right Main Workspace */}
-      <div className="relative z-10 flex-1 h-screen overflow-hidden flex flex-col min-w-0">
+      <div className="relative z-10 flex-1 h-full overflow-hidden flex flex-col min-w-0">
         <TopBar
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -419,6 +443,7 @@ export default function App() {
           selectedCleanupBytes={selectedCleanupStats.bytes}
           isScanning={isScanning}
           hasUpdate={Boolean(updateResult?.hasUpdate)}
+          isMaximized={isMaximized}
           onRescan={handleRescan}
           onOpenSettings={handleOpenSettings}
         />
@@ -490,6 +515,7 @@ export default function App() {
                 <VoicesView
                   report={report}
                   onQuickCleanTargets={handleQuickCleanTargets}
+                  onAfterVoiceSwitch={handleRescan}
                 />
               )}
               {activeTab === "videos" && (

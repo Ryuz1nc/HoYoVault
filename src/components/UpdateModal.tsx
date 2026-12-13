@@ -120,7 +120,7 @@ export function UpdateModal({
 
           <div className="mt-auto px-2.5 pt-3 border-t border-white/[0.06] text-[11px] text-[#777D8A]">
             <div>{m.brandName}</div>
-            <div className="font-mono mt-0.5">v{result?.currentVersion ?? "1.1.0"}</div>
+            <div className="font-mono mt-0.5">v{result?.currentVersion ?? "1.1.1"}</div>
           </div>
         </div>
 

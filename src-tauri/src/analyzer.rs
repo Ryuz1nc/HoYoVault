@@ -246,7 +246,7 @@ pub fn analyze_installation(game_path_str: &str) -> Result<AnalysisReport, Strin
     let total_file_count = total_game_files + local_low_files;
 
     // --- 1. Measure Core Game Assets (Protected) ---
-    let (core_assets_bytes, core_assets_files, core_assets_label, core_assets_desc) = match kind {
+    let (mut core_assets_bytes, mut core_assets_files, core_assets_label, core_assets_desc) = match kind {
         GameKind::Genshin => {
             let (b, c) = measure_path(&streaming_dir.join("AssetBundles"));
             (
@@ -450,6 +450,20 @@ pub fn analyze_installation(game_path_str: &str) -> Result<AnalysisReport, Strin
             .map(|r| r.to_string_lossy().to_string())
             .unwrap_or_else(|_| file_name.clone());
         let rel_lower = rel.to_lowercase();
+
+        // Protect ZZZ startup/login/UI videos (missing Launch/LoginBangumi causes black screen on boot)
+        if kind == GameKind::Zzz
+            && (rel_lower.contains(r"\video\hd\launch\")
+                || rel_lower.contains(r"\video\hd\loginbangumi\")
+                || rel_lower.contains(r"\video\hd\ui\")
+                || rel_lower.contains(r"\video\launch\")
+                || rel_lower.contains(r"\video\loginbangumi\")
+                || rel_lower.contains(r"\video\ui\"))
+        {
+            core_assets_bytes += size_bytes;
+            core_assets_files += 1;
+            continue;
+        }
 
         let gender = match kind {
             GameKind::Genshin => {

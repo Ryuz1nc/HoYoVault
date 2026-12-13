@@ -112,6 +112,12 @@ pub fn validate_target_path(
         r"\persistent\designdata",
         r"\persistent\lua",
         r"\persistent\rawres",
+        r"\video\hd\launch",
+        r"\video\hd\loginbangumi",
+        r"\video\hd\ui",
+        r"\video\launch",
+        r"\video\loginbangumi",
+        r"\video\ui",
     ];
     for seg in protected_segments {
         if norm_target.ends_with(seg) || norm_target.contains(&format!(r"{}\", seg)) {

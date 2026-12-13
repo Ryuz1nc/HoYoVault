@@ -203,6 +203,30 @@ mod tests {
         if zzz.exists() {
             assert!(cleaner::validate_target_path(&zzz.join("ZenlessZoneZero.exe"), zzz, None, Some("Chinese")).is_err());
             assert!(cleaner::validate_target_path(&zzz.join(r"ZenlessZoneZero_Data\StreamingAssets\Blocks"), zzz, None, Some("Chinese")).is_err());
+            let launch_vid = zzz.join(r"ZenlessZoneZero_Data\StreamingAssets\Video\HD\Launch\LogoPerform_CHS.usm");
+            if launch_vid.exists() {
+                assert!(cleaner::validate_target_path(&launch_vid, zzz, None, Some("Chinese")).is_err());
+            }
+            let login_vid = zzz.join(r"ZenlessZoneZero_Data\StreamingAssets\Video\HD\LoginBangumi\TV_TurnOff.usm");
+            if login_vid.exists() {
+                assert!(cleaner::validate_target_path(&login_vid, zzz, None, Some("Chinese")).is_err());
+            }
+            let ui_vid = zzz.join(r"ZenlessZoneZero_Data\StreamingAssets\Video\HD\UI\ReverseSwitch_SettingVideo1.usm");
+            if ui_vid.exists() {
+                assert!(cleaner::validate_target_path(&ui_vid, zzz, None, Some("Chinese")).is_err());
+            }
+            let rep = analyzer::analyze_installation(zzz.to_str().unwrap())
+                .expect("ZZZ analyze should succeed");
+            for v in &rep.videos {
+                let p = v.full_path.to_lowercase();
+                assert!(
+                    !p.contains(r"\video\hd\launch\")
+                        && !p.contains(r"\video\hd\loginbangumi\")
+                        && !p.contains(r"\video\hd\ui\"),
+                    "Protected startup video should never appear in deletable video list: {}",
+                    v.full_path
+                );
+            }
         }
     }
 

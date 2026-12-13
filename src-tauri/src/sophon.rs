@@ -620,8 +620,21 @@ fn classify_missing_entry(
     let norm = asset_name.replace('\\', "/").to_lowercase();
     let base_name = norm.rsplit('/').next().unwrap_or(&norm);
 
-    // 1. Cutscene & tutorial videos (.usm) -> always OPTIONAL
+    // 1. Cutscene & tutorial videos (.usm) -> OPTIONAL, EXCEPT ZZZ startup/login/UI videos which are REQUIRED
     if norm.ends_with(".usm") {
+        if norm.contains("/video/hd/launch/")
+            || norm.contains("/video/hd/loginbangumi/")
+            || norm.contains("/video/hd/ui/")
+            || norm.contains("/video/launch/")
+            || norm.contains("/video/loginbangumi/")
+            || norm.contains("/video/ui/")
+        {
+            return (
+                "启动 / 登录界面必需视频 (.usm)".to_string(),
+                "required",
+                "《绝区零》启动开屏与登录界面的必备视频资源，缺失会导致启动黑屏卡死",
+            );
+        }
         let group = if norm.contains("/guide/") || norm.contains("tutorial") {
             "教学 / 引导动画 (.usm)".to_string()
         } else if norm.ends_with("_boy.usm") || norm.ends_with("_m.usm") {

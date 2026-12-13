@@ -1,6 +1,6 @@
 [package]
 name = "hoyo-vault"
-version = "1.1.0"
+version = "1.1.1"
 description = "High-performance HoYoverse local resource manager for Genshin Impact, Honkai: Star Rail, and Zenless Zone Zero"
 authors = ["HoYoVault"]
 edition = "2021"
